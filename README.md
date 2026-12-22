@@ -122,19 +122,23 @@ Beta Prime simulation:
 
 ```yaml
 # beta_prime_plot.yaml
-results_dir: data/results/beta_prime/<run id>
+results_dir: data/results/<run id>
 distribution: beta_prime
 models: [gbm, cgbm]
 bias_adjustment: false
 ```
 
 ```bash
-uv run python -m numerical_illustration.plots.binned_response_plot --config beta_prime_plot.yaml
+uv run --extra numerical-illustration python -m numerical_illustration.plots.binned_response_plot --config beta_prime_plot.yaml
 ```
 
-See `BinnedResponsePlotConfig` and `ConcentrationCurvePlotConfig` in
-`numerical_illustration/plots/` for all options; the concentration curves are
-made the same way with `numerical_illustration.plots.concentration_curve_plot`.
+(Use `uv run --no-sync` instead if you installed the scikit-learn fork above.)
+
+The concentration curves are made with
+`numerical_illustration.plots.concentration_curve_plot`, whose YAML lists one
+entry per dataset under `datasets`. See `BinnedResponsePlotConfig` and
+`ConcentrationCurvePlotConfig` in `numerical_illustration/plots/` for all
+options.
 The tables in the paper are assembled from the CSV files written to the run
 directory.
 

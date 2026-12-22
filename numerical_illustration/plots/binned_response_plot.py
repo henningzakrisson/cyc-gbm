@@ -32,6 +32,8 @@ from cyc_gbm.utils.distributions import initiate_distribution
 from .config import BinnedResponsePlotConfig
 from .tikz_writer import write_tikz
 
+_TOO_MANY_BINS_ERROR = "n_bins ({n_bins}) cannot exceed the number of observations ({n})."
+
 
 class _BinData:
     """Computed bin statistics for one model × adjustment variant."""
@@ -83,6 +85,9 @@ def _compute_bins(
     Observations are pre-sorted by predicted mean before calling this function.
     """
     n = len(y)
+    if n_bins > n:
+        msg = _TOO_MANY_BINS_ERROR.format(n_bins=n_bins, n=n)
+        raise ValueError(msg)
     observed = np.empty(n_bins)
     obs_std = np.empty(n_bins)
     p_mean = np.empty(n_bins)
@@ -98,9 +103,9 @@ def _compute_bins(
         obs_std[j] = y[idx].std()
         p_mean[j] = pred_mean[idx].mean()
         m_j = hi - lo
-        sigma_j = math.sqrt(
-            (1 - 1 / m_j) * pred_var[idx].mean() + pred_mean[idx].var()
-        )
+        mean_var = pred_var[idx].mean()
+        mean_spread = pred_mean[idx].var()
+        sigma_j = math.sqrt((1 - 1 / m_j) * mean_var + mean_spread)
         p_upper[j] = p_mean[j] + sigma_j
         p_lower[j] = p_mean[j] - sigma_j
 
