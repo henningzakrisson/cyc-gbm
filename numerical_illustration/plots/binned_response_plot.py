@@ -68,11 +68,17 @@ def _compute_bins(
 ) -> _BinData:
     """Compute per-bin observed average, predicted mean, and ±1 std band.
 
-    Follows the paper's equations (5) and (6) under w=1:
+    Follows the paper's equations (5) and (6) under w=1, with ``m_j`` the
+    number of observations in bin ``j``:
 
     * Observed bin average:   ``ȳ_j = mean(y_i)``
+    * Observed bin std:       ``s_j = sqrt(mean((y_i - ȳ_j)²))``
     * Predicted bin mean:     ``μ̂_j = mean(μ̂_i)``
-    * Predicted bin std:      ``σ̂_j = sqrt(mean(σ̂²_i)``
+    * Predicted bin std:      ``σ̂_j = sqrt((1 - 1/m_j) mean(σ̂²_i) + mean((μ̂_i - μ̂_j)²))``
+
+    ``σ̂²_j`` is the model's expected value of ``s²_j``: the spread of the
+    mean predictions within the bin is added, and ``mean(σ̂²_i)/m_j``, the
+    variance of ``ȳ_j``, is subtracted because ``s_j`` is centred at ``ȳ_j``.
 
     Observations are pre-sorted by predicted mean before calling this function.
     """
@@ -91,7 +97,10 @@ def _compute_bins(
         observed[j] = y[idx].mean()
         obs_std[j] = y[idx].std()
         p_mean[j] = pred_mean[idx].mean()
-        sigma_j = math.sqrt(pred_var[idx].mean())
+        m_j = hi - lo
+        sigma_j = math.sqrt(
+            (1 - 1 / m_j) * pred_var[idx].mean() + pred_mean[idx].var()
+        )
         p_upper[j] = p_mean[j] + sigma_j
         p_lower[j] = p_mean[j] - sigma_j
 
