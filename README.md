@@ -113,5 +113,30 @@ from the repository root, since the config paths are relative to it.
 To repeat a run on new random train/test splits, set `bootstrap.n_bootstraps`
 in the config. The repetitions run in parallel (`n_jobs: -1` uses all cores).
 
+## Reproducing the figures
+
+The figures are made from a finished run. Each plot script takes a small YAML
+file that points at the run directory, and writes a PNG and a pgfplots `.tex`
+file that the paper includes. For example, the binned response plot for the
+Beta Prime simulation:
+
+```yaml
+# beta_prime_plot.yaml
+results_dir: data/results/beta_prime/<run id>
+distribution: beta_prime
+models: [gbm, cgbm]
+bias_adjustment: false
+```
+
+```bash
+uv run python -m numerical_illustration.plots.binned_response_plot --config beta_prime_plot.yaml
+```
+
+See `BinnedResponsePlotConfig` and `ConcentrationCurvePlotConfig` in
+`numerical_illustration/plots/` for all options; the concentration curves are
+made the same way with `numerical_illustration.plots.concentration_curve_plot`.
+The tables in the paper are assembled from the CSV files written to the run
+directory.
+
 ## Contact
 If you have any questions, feel free to contact me [here](mailto:henning.zakrisson@gmail.com).
