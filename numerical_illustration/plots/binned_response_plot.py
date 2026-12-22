@@ -32,6 +32,8 @@ from cyc_gbm.utils.distributions import initiate_distribution
 from .config import BinnedResponsePlotConfig
 from .tikz_writer import write_tikz
 
+_TOO_MANY_BINS_ERROR = "n_bins ({n_bins}) cannot exceed the number of observations ({n})."
+
 
 class _BinData:
     """Computed bin statistics for one model × adjustment variant."""
@@ -68,15 +70,24 @@ def _compute_bins(
 ) -> _BinData:
     """Compute per-bin observed average, predicted mean, and ±1 std band.
 
-    Follows the paper's equations (5) and (6) under w=1:
+    Follows the paper's equations (5) and (6) under w=1, with ``m_j`` the
+    number of observations in bin ``j``:
 
     * Observed bin average:   ``ȳ_j = mean(y_i)``
+    * Observed bin std:       ``s_j = sqrt(mean((y_i - ȳ_j)²))``
     * Predicted bin mean:     ``μ̂_j = mean(μ̂_i)``
-    * Predicted bin std:      ``σ̂_j = sqrt(mean(σ̂²_i)``
+    * Predicted bin std:      ``σ̂_j = sqrt((1 - 1/m_j) mean(σ̂²_i) + mean((μ̂_i - μ̂_j)²))``
+
+    ``σ̂²_j`` is the model's expected value of ``s²_j``: the spread of the
+    mean predictions within the bin is added, and ``mean(σ̂²_i)/m_j``, the
+    variance of ``ȳ_j``, is subtracted because ``s_j`` is centred at ``ȳ_j``.
 
     Observations are pre-sorted by predicted mean before calling this function.
     """
     n = len(y)
+    if n_bins > n:
+        msg = _TOO_MANY_BINS_ERROR.format(n_bins=n_bins, n=n)
+        raise ValueError(msg)
     observed = np.empty(n_bins)
     obs_std = np.empty(n_bins)
     p_mean = np.empty(n_bins)
@@ -91,7 +102,10 @@ def _compute_bins(
         observed[j] = y[idx].mean()
         obs_std[j] = y[idx].std()
         p_mean[j] = pred_mean[idx].mean()
-        sigma_j = math.sqrt(pred_var[idx].mean())
+        m_j = hi - lo
+        mean_var = pred_var[idx].mean()
+        mean_spread = pred_mean[idx].var()
+        sigma_j = math.sqrt((1 - 1 / m_j) * mean_var + mean_spread)
         p_upper[j] = p_mean[j] + sigma_j
         p_lower[j] = p_mean[j] - sigma_j
 
